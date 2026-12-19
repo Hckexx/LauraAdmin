@@ -1,30 +1,50 @@
-# LauraAdmin 👑
+# LauraAdmin 👑 v1.6
 
-Owner-only Android control centre for LauraTV.
+The owner console for the whole LauraTV ecosystem: **Android app, website and the ibrax server**. Runs as an Android app and as a website (same code).
 
-## What it controls
+## Screens
 
-- Active LauraTV announcements
-- Maintenance mode
-- Android release records
-- Future APK upload/release management
-- Future system status and analytics
-
-## Security model
-
-LauraAdmin uses Supabase Auth + an `admin_users` allow-list. The mobile LauraTV client only receives public active records. It does not get write access.
-
-**Never put a Supabase service-role key in this app.**
+- **Overview**: maintenance status, ibrax health, live audience (Android vs website), 14-day chart.
+- **Broadcast**: announcements and maintenance mode, shown on Everyone / Android app / Website, with scheduling and a live preview.
+- **Releases**: the APK people are asked to update to (paste the GitHub release link), mandatory flag, test link.
+- **Servers**: wake ibrax, diagnostics, restart/redeploy, keep-alive, and turn players on/off or reorder them per platform.
+- **Activity**: log of every change.
+- **Settings**: website dev-tools guard, account, about.
 
 ## Setup
 
-1. Create a brand-new Supabase project owned by you.
-2. Create the owner account in Supabase Authentication.
-3. Run `supabase/laura_admin_schema.sql` in that new project's SQL Editor.
-4. Add your Auth user's UUID to `public.admin_users`.
-5. Copy `.env.example` to `.env`.
-6. Fill in your new project's URL, anon key, and owner email.
-7. Run `npm install`.
-8. Run `npx expo start` or `npx expo run:android`.
+1. Supabase project, owner account, then add its UUID to `public.admin_users`.
+2. In the SQL editor run, in order: `laura_admin_schema.sql`, `migration_002` to `migration_004`, then the new ones:
+   - `migration_005_web_control.sql`: website audience, `app_config` table (remote settings)
+   - `migration_006_admin_tools.sql`: mandatory flag + activity log
+   - `migration_007_keepalive.sql`: keep ibrax awake (needs pg_cron and pg_net, both on by default in Supabase)
+   - `migration_008_tv_platform.sql`: TV app release channel, TV audience and stats (also repairs a TV APK saved as a phone release)
+3. `cp .env.example .env` and fill in the Supabase URL, anon key and owner email. `EXPO_PUBLIC_API_BASE_URL` is the ibrax API.
+4. `npm install`
+5. Android: `npx expo run:android`. Web: `npm run web` (dev) or `npm run build:web` (output in `dist/`).
 
-The existing LauraTV app and LauraTV Cowatch Render service must then be migrated to the same new Supabase project by changing their environment variables. Do not delete the old project until the migration is verified.
+## Web console on Vercel
+
+Import the repo/folder, add the three `EXPO_PUBLIC_*` env vars, and deploy. `vercel.json` already sets the build and keeps it out of search engines. In Supabase turn off public sign-ups (Authentication, Providers, Email) so only you can log in.
+
+## Restart / Redeploy ibrax (optional)
+
+Wake up and Check work with no setup. For Restart and Redeploy:
+
+1. In Render create an API key (Account settings, API Keys) and copy the service id (`srv-...`) from the ibrax service URL.
+2. `supabase secrets set RENDER_API_KEY=rnd_xxx RENDER_SERVICE_ID=srv-xxx`
+3. `supabase functions deploy ibrax-control`
+
+The key lives only in Supabase. The function checks you are the owner before doing anything.
+
+## Keep-alive
+
+After migration 007, flip **Servers, Keep-alive** on. Supabase pings `/health` every 10 minutes so Render's free tier doesn't sleep.
+
+## App icon
+
+`assets/icon.png`, `adaptive-icon.png`, `splash-icon.png`, `favicon.png`. Android launcher files are already regenerated; after replacing the images run `npx expo prebuild --clean` to regenerate them.
+
+## Security
+
+Never put a service-role key in this app. All writes are protected by Supabase RLS and the `admin_users` allow-list. The website dev-tools redirect is a deterrent, not protection.

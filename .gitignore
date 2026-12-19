@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+.expo-shared/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Android / Gradle
+android/.gradle/
+android/app/.cxx/
+android/build/
+android/app/build/
+
+# Native local config
+android/local.properties
+
+# TypeScript
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Expo generated
+expo-env.d.ts
