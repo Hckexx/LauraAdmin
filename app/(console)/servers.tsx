@@ -17,9 +17,9 @@ export default function Servers() {
   const [probes, setProbes] = React.useState<Probe[] | null>(null);
   const cancel = React.useRef({ cancelled: false });
   const cfg = useLoad(loadConfig);
-  const [target, setTarget] = React.useState<'web' | 'app'>('web');
-  const [order, setOrder] = React.useState<Record<'web' | 'app', string[]>>({ web: [], app: [] });
-  const [disabled, setDisabled] = React.useState<Record<'web' | 'app', string[]>>({ web: [], app: [] });
+  const [target, setTarget] = React.useState<'web' | 'app' | 'tv'>('web');
+  const [order, setOrder] = React.useState<Record<'web' | 'app' | 'tv', string[]>>({ web: [], app: [], tv: [] });
+  const [disabled, setDisabled] = React.useState<Record<'web' | 'app' | 'tv', string[]>>({ web: [], app: [], tv: [] });
   const [dirty, setDirty] = React.useState(false);
   const [adOn, setAdOn] = React.useState(true);
   const [adHosts, setAdHosts] = React.useState('');
@@ -40,8 +40,9 @@ export default function Servers() {
     if (!conf) return;
     const w = providersOf(conf.web);
     const a = providersOf(conf.app);
-    setOrder({ web: w.order, app: a.order });
-    setDisabled({ web: w.disabled, app: a.disabled });
+    const t = providersOf(conf.tv);
+    setOrder({ web: w.order, app: a.order, tv: t.order });
+    setDisabled({ web: w.disabled, app: a.disabled, tv: t.disabled });
     setDirty(false);
     const ab = (conf.app.adblock ?? {}) as { enabled?: boolean; hosts?: string[]; selectors?: string[] };
     setAdOn(ab.enabled !== false);
@@ -119,7 +120,7 @@ export default function Servers() {
     const err = await saveConfig(key, { providers: { order: list.map((p) => p.id), disabled: disabled[target] } });
     setSaving(false);
     if (err) { toast(err, 'danger'); return; }
-    toast(target === 'web' ? 'Website players saved.' : 'Saved. The Android app applies this the next time it opens.');
+    toast(target === 'web' ? 'Website players saved.' : target === 'tv' ? 'Saved. The TV app applies this the next time it opens.' : 'Saved. The Android app applies this the next time it opens.');
     setDirty(false);
     void cfg.reload();
   }
@@ -195,7 +196,7 @@ export default function Servers() {
       <Section title="Players" hint="Switch servers off or change their order. Saved settings reach people on their next load.">
         <Card>
           {cfg.data?.missing ? <Text style={[s.hint, { color: c.warn, marginBottom: 12 }]}>Run migration 005 to enable remote settings.</Text> : null}
-          <Seg<'web' | 'app'> value={target} onChange={setTarget} options={[{ id: 'web', label: 'Website' }, { id: 'app', label: 'Android app' }]} />
+          <Seg<'web' | 'app' | 'tv'> value={target} onChange={setTarget} options={[{ id: 'web', label: 'Website' }, { id: 'app', label: 'Phone app' }, { id: 'tv', label: 'TV app' }]} />
           <View style={{ marginTop: 8 }}>
             {list.map((p, i) => {
               const on = !disabled[target].includes(p.id);

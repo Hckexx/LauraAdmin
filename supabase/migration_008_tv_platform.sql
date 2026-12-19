@@ -54,3 +54,9 @@ begin
 end; $$;
 revoke all on function public.admin_stats() from public;
 grant execute on function public.admin_stats() to authenticated;
+
+-- 5) The TV app gets its own player list (order / on-off), separate from the phone app.
+alter table public.app_config drop constraint if exists app_config_key_check;
+alter table public.app_config add constraint app_config_key_check check (key in ('global','web','app','tv'));
+insert into public.app_config(key, value) values ('tv', '{"providers": {"order": [], "disabled": []}}')
+on conflict (key) do nothing;
