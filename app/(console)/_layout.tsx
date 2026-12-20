@@ -13,6 +13,7 @@ const NAV: { name: string; label: string; icon: IconName }[] = [
   { name: 'broadcast', label: 'Broadcast', icon: 'bullhorn-outline' },
   { name: 'releases', label: 'Releases', icon: 'package-variant-closed' },
   { name: 'servers', label: 'Servers', icon: 'server-network-outline' },
+  { name: 'reports', label: 'Reports', icon: 'flag-outline' },
   { name: 'activity', label: 'Activity', icon: 'history' },
   { name: 'settings', label: 'Settings', icon: 'cog-outline' },
 ];
