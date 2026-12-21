@@ -1,4 +1,5 @@
 import React from 'react';
+import { releaseChecks } from '@/src/lib/release-checks';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '@/src/lib/supabase';
@@ -26,6 +27,7 @@ export default function Releases() {
     setDraft(blank());
   }, [params.new]);
 
+  const checks = React.useMemo(() => (draft ? releaseChecks(draft, list.data ?? []) : []), [draft, list.data]);
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
   function onUrl(v: string) {
@@ -50,6 +52,10 @@ export default function Releases() {
     if (!name) { toast('Add a version name, like 1.15.0.', 'warn'); return; }
     if (!Number.isInteger(code) || code <= 0) { toast('Version code must be a whole number above 0.', 'warn'); return; }
 
+    const blockers = releaseChecks(draft, list.data ?? []).filter((x) => x.level === 'error');
+    if (blockers.length) { toast(blockers[0].text, 'warn'); return; }
+    const warns = releaseChecks(draft, list.data ?? []).filter((x) => x.level === 'warn');
+    if (warns.length && !(await confirm({ title: 'Check before saving', message: warns.map((w) => '• ' + w.text).join('\n'), confirmLabel: 'Save anyway' }))) return;
     if (looksLikeTv(url) && draft.platform !== 'tv') { toast('This looks like the TV build - set the platform to TV app.', 'warn'); return; }
     if (!looksLikeTv(url) && draft.platform === 'tv' && /lauratv\.apk$/i.test(url)) { toast('This looks like the phone build - set the platform to Phone app.', 'warn'); return; }
     const base = { platform: draft.platform, version_name: name, version_code: code, release_notes: draft.notes.trim() || null, apk_path: url };
@@ -156,6 +162,16 @@ export default function Releases() {
             <Field label="What's new" value={draft.notes} onChangeText={(v) => set({ notes: v })} placeholder="One line per change" multiline />
             <Toggle label="Mandatory update" hint="Off lets people skip it. Needs the Android app update from phase 3 to be honoured." value={draft.mandatory} onChange={(v) => set({ mandatory: v })} />
             <Toggle label="Make this the current release" value={draft.current} onChange={(v) => set({ current: v })} />
+            {checks.length ? (
+              <View style={{ marginTop: 14, gap: 6 }}>
+                <Text style={{ color: c.muted, fontSize: 13 }}>Release checklist</Text>
+                {checks.map((k, i) => (
+                  <Text key={i} style={{ color: k.level === 'error' ? c.danger : k.level === 'warn' ? c.warn : c.faint, fontSize: 13, lineHeight: 18 }}>
+                    {k.level === 'error' ? '✕ ' : k.level === 'warn' ? '! ' : '• '}{k.text}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
       </Sheet>

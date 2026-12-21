@@ -1,4 +1,4 @@
-# LauraAdmin 👑 v1.6
+# LauraAdmin 👑 v1.4
 
 The owner console for the whole LauraTV ecosystem: **Android app, website and the ibrax server**. Runs as an Android app and as a website (same code).
 
@@ -18,8 +18,8 @@ The owner console for the whole LauraTV ecosystem: **Android app, website and th
    - `migration_005_web_control.sql`: website audience, `app_config` table (remote settings)
    - `migration_006_admin_tools.sql`: mandatory flag + activity log
    - `migration_007_keepalive.sql`: keep ibrax awake (needs pg_cron and pg_net, both on by default in Supabase)
-   - `migration_009_reports.sql`: "Report a problem" inbox (Reports screen)
-   - `migration_008_tv_platform.sql`: TV app release channel, TV audience and stats (also repairs a TV APK saved as a phone release)
+   - `migration_008`, `migration_009`: TV platform, "Report a problem"
+   - `migration_010_sync_and_health.sql`: sync codes (phone, TV, website), shared server health, reports-by-server chart
 3. `cp .env.example .env` and fill in the Supabase URL, anon key and owner email. `EXPO_PUBLIC_API_BASE_URL` is the ibrax API.
 4. `npm install`
 5. Android: `npx expo run:android`. Web: `npm run web` (dev) or `npm run build:web` (output in `dist/`).
