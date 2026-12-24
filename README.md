@@ -21,7 +21,7 @@ The owner console for the whole LauraTV ecosystem: **Android app, website and th
    - `migration_008`, `migration_009`: TV platform, "Report a problem"
    - `migration_010_sync_and_health.sql`: sync codes (phone, TV, website), shared server health, reports-by-server chart
 3. `cp .env.example .env` and fill in the Supabase URL, anon key and owner email. `EXPO_PUBLIC_API_BASE_URL` is the ibrax API.
-4. `npm install`
+4. `npm install` (the repo has an `.npmrc` with `legacy-peer-deps=true`, needed for Expo 57 peer ranges)
 5. Android: `npx expo run:android`. Web: `npm run web` (dev) or `npm run build:web` (output in `dist/`).
 
 ## Web console on Vercel
