@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Slot, router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '@/src/lib/supabase';
-import { c, radius } from '@/src/theme';
+import { c, mono, radius, serif } from '@/src/theme';
 import { Spinner, useWide, type IconName } from '@/src/ui/Primitives';
 import { useFeedback } from '@/src/ui/feedback';
 
@@ -96,18 +96,18 @@ export default function ConsoleLayout() {
 }
 
 const s = StyleSheet.create({
-  sidebar: { width: 248, borderRightWidth: 1, borderRightColor: c.line, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 20, backgroundColor: '#0b0d10' },
+  sidebar: { width: 248, borderRightWidth: 1, borderRightColor: c.line, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 20, backgroundColor: '#0f0c09', borderRightColor: 'rgba(214,190,150,0.22)' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6 },
-  brandLogo: { width: 40, height: 40, borderRadius: 11 },
-  brandName: { color: c.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
-  brandSub: { color: c.faint, fontSize: 12.5, marginTop: 1 },
+  brandLogo: { width: 40, height: 40, borderRadius: 6, borderWidth: 1, borderColor: c.lineStrong },
+  brandName: { color: c.ink, fontSize: 19, fontWeight: '700', fontFamily: serif },
+  brandSub: { color: c.accent, fontSize: 9.5, marginTop: 2, letterSpacing: 2.5, textTransform: 'uppercase', fontFamily: mono },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, paddingHorizontal: 12, borderRadius: radius.md },
-  navOn: { backgroundColor: c.accentSoft },
-  navText: { color: c.muted, fontSize: 14.5, fontWeight: '600' },
-  email: { color: c.faint, fontSize: 12.5, paddingHorizontal: 12, marginBottom: 8 },
+  navOn: { backgroundColor: c.accentSoft, borderLeftWidth: 3, borderLeftColor: c.accent },
+  navText: { color: c.muted, fontSize: 12.5, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase', fontFamily: mono },
+  email: { color: c.faint, fontSize: 11, fontFamily: mono, paddingHorizontal: 12, marginBottom: 8 },
   signOut: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 42, paddingHorizontal: 12 },
-  dock: { position: 'absolute', left: 10, right: 10, flexDirection: 'row', backgroundColor: 'rgba(20,23,28,0.97)', borderRadius: 26, padding: 5, borderWidth: 1, borderColor: c.lineStrong, maxWidth: 560, alignSelf: 'center', width: '100%', elevation: 12 },
-  dockItem: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 7, borderRadius: 21 },
+  dock: { position: 'absolute', left: 10, right: 10, flexDirection: 'row', backgroundColor: 'rgba(24,20,16,0.98)', borderRadius: 10, padding: 5, borderWidth: 1, borderColor: c.lineStrong, maxWidth: 560, alignSelf: 'center', width: '100%', elevation: 12 },
+  dockItem: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 7, borderRadius: 6 },
   dockOn: { backgroundColor: c.accentSoft },
-  dockText: { color: c.muted, fontSize: 10, fontWeight: '700' },
+  dockText: { color: c.muted, fontSize: 8.5, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase', fontFamily: mono },
 });

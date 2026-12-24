@@ -10,10 +10,10 @@ export default function Root({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#0d0f12" />
+        <meta name="theme-color" content="#14110e" />
         <title>LauraAdmin</title>
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: 'html,body{background:#0d0f12}' }} />
+        <style dangerouslySetInnerHTML={{ __html: 'html,body{background:#14110e}' }} />
       </head>
       <body>{children}</body>
     </html>

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { c, radius, toneColor, toneSoft, type Tone } from '@/src/theme';
+import { c, mono, radius, serif, toneColor, toneSoft, type Tone } from '@/src/theme';
 
 export type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -75,9 +75,9 @@ export function Btn({
       style={({ pressed }) => [
         s.btn, small && s.btnSmall,
         kind === 'primary' && { backgroundColor: c.accent },
-        kind === 'soft' && { backgroundColor: 'rgba(255,255,255,0.08)' },
+        kind === 'soft' && { backgroundColor: c.raised, borderWidth: 1, borderColor: c.line, borderBottomWidth: 3 },
         kind === 'danger' && { backgroundColor: c.dangerSoft },
-        kind === 'ghost' && { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.lineStrong },
+        kind === 'ghost' && { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.lineStrong, borderBottomWidth: 1 },
         (disabled || loading) && { opacity: 0.5 },
         pressed && { opacity: 0.8 },
         style,
@@ -107,7 +107,7 @@ export function Pill({ label, tone = 'neutral', dot }: { label: string; tone?: T
 }
 
 export function Dot({ tone = 'neutral', size = 9 }: { tone?: Tone; size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: size, backgroundColor: toneColor(tone) }} />;
+  return <View style={{ width: size, height: size, borderRadius: size, backgroundColor: toneColor(tone), borderWidth: 1, borderColor: 'rgba(0,0,0,0.5)', shadowColor: toneColor(tone), shadowOpacity: 0.9, shadowRadius: 5, shadowOffset: { width: 0, height: 0 }, elevation: 2 }} />;
 }
 
 export function Seg<T extends string>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
@@ -147,7 +147,7 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
         <Text style={s.toggleLabel}>{label}</Text>
         {hint ? <Text style={s.hint}>{hint}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ false: '#2a2f38', true: c.accent }} thumbColor={value ? '#fff' : '#9aa0a8'} />
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ false: '#2f2920', true: c.accent }} thumbColor={value ? '#f4ead2' : '#a89d88'} />
     </View>
   );
 }
@@ -194,31 +194,31 @@ const s = StyleSheet.create({
   pageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 120 },
   pageWide: { maxWidth: 1100, width: '100%', alignSelf: 'center', paddingHorizontal: 32, paddingTop: 36 },
   pageHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 6 },
-  pageTitle: { color: c.ink, fontSize: 30, fontWeight: '800', letterSpacing: -0.8 },
-  pageSub: { color: c.muted, fontSize: 14, marginTop: 4, lineHeight: 20 },
-  card: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, padding: 18 },
+  pageTitle: { color: c.ink, fontSize: 30, fontWeight: '700', letterSpacing: -0.3, fontFamily: serif },
+  pageSub: { color: c.muted, fontSize: 12.5, marginTop: 5, lineHeight: 18, fontFamily: mono, letterSpacing: 0.3 },
+  card: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, borderTopColor: 'rgba(214,190,150,0.28)', borderBottomColor: 'rgba(0,0,0,0.5)', padding: 18 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
-  sectionTitle: { color: c.ink, fontSize: 17, fontWeight: '700', letterSpacing: -0.2 },
-  hint: { color: c.faint, fontSize: 12.5, lineHeight: 18 },
-  btn: { minHeight: 44, borderRadius: radius.md, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  sectionTitle: { color: c.accent, fontSize: 12.5, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', fontFamily: mono },
+  hint: { color: c.faint, fontSize: 12, lineHeight: 17, fontFamily: mono },
+  btn: { minHeight: 44, borderRadius: radius.md, borderBottomWidth: 3, borderBottomColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   btnSmall: { minHeight: 34, paddingHorizontal: 12, borderRadius: radius.sm },
-  btnText: { fontSize: 14.5, fontWeight: '700' },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, alignSelf: 'flex-start' },
-  pillText: { fontSize: 12, fontWeight: '700' },
+  btnText: { fontSize: 13, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', fontFamily: mono },
+  iconBtn: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.raised, borderWidth: 1, borderColor: c.line },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.sm, alignSelf: 'flex-start' },
+  pillText: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', fontFamily: mono },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: radius.md, padding: 3 },
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: c.line, borderRadius: radius.md, padding: 3 },
   segItem: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, paddingHorizontal: 10 },
   segOn: { backgroundColor: c.raised, borderWidth: 1, borderColor: c.lineStrong },
-  segText: { color: c.muted, fontSize: 13.5, fontWeight: '600' },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
-  chipText: { color: c.muted, fontSize: 13, fontWeight: '600' },
+  segText: { color: c.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', fontFamily: mono },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.raised, borderWidth: 1, borderColor: c.line },
+  chipText: { color: c.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', fontFamily: mono },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   toggleLabel: { color: c.ink, fontSize: 15, fontWeight: '600' },
-  fieldLabel: { color: c.muted, fontSize: 13, fontWeight: '600', marginBottom: 7 },
-  input: { backgroundColor: c.bg, borderWidth: 1, borderColor: c.lineStrong, borderRadius: radius.md, color: c.ink, fontSize: 15, paddingHorizontal: 14, paddingVertical: 12 },
+  fieldLabel: { color: c.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: mono, marginBottom: 7 },
+  input: { backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: c.lineStrong, borderTopColor: 'rgba(0,0,0,0.6)', borderRadius: radius.md, color: c.ink, fontSize: 15, paddingHorizontal: 14, paddingVertical: 12 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 36 },
-  emptyTitle: { color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 4 },
-  statValue: { color: c.ink, fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
-  statLabel: { color: c.muted, fontSize: 12.5, marginTop: 2 },
+  emptyTitle: { color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 4, fontFamily: serif },
+  statValue: { color: c.ink, fontSize: 26, fontWeight: '700', letterSpacing: 0, fontFamily: mono },
+  statLabel: { color: c.muted, fontSize: 10.5, marginTop: 3, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: mono },
 });
