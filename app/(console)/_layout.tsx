@@ -96,7 +96,7 @@ export default function ConsoleLayout() {
 }
 
 const s = StyleSheet.create({
-  sidebar: { width: 248, borderRightWidth: 1, borderRightColor: c.line, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 20, backgroundColor: '#0f0c09', borderRightColor: 'rgba(214,190,150,0.22)' },
+  sidebar: { width: 248, borderRightWidth: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 20, backgroundColor: '#0f0c09', borderRightColor: 'rgba(214,190,150,0.22)' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6 },
   brandLogo: { width: 40, height: 40, borderRadius: 6, borderWidth: 1, borderColor: c.lineStrong },
   brandName: { color: c.ink, fontSize: 19, fontWeight: '700', fontFamily: serif },
