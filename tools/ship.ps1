@@ -93,6 +93,15 @@ try {
     if ($LASTEXITCODE -ne 0) { Say 'Note: could not push the version commit to GitHub. The build still works. Push it later with: git push' 'Yellow' }
   }
 
+  # 2b) The build needs the server settings in .env, or the app will not update, count users or report anything.
+  $envNeeds = @{ phone = @('EXPO_PUBLIC_RELEASES_SUPABASE_URL', 'EXPO_PUBLIC_RELEASES_SUPABASE_ANON_KEY'); tv = @('VITE_RELEASES_SUPABASE_URL', 'VITE_RELEASES_SUPABASE_ANON_KEY'); admin = @('EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY') }
+  if (-not $NoBuild) {
+    $envText = if (Test-Path (Join-Path $dir '.env')) { [IO.File]::ReadAllText((Join-Path $dir '.env')) } else { '' }
+    foreach ($n in $envNeeds[$App]) {
+      if ($envText -notmatch "(?m)^\s*$n\s*=\s*\S+") { Fail "$dir\.env is missing $n. Copy your .env there first, otherwise this build cannot talk to the server." }
+    }
+  }
+
   # 3) Build.
   if (-not $NoBuild) {
     Say 'Building the APK (this takes a few minutes) ...' 'Cyan'
