@@ -6,7 +6,7 @@ import { supabase } from '@/src/lib/supabase';
 import { c, radius } from '@/src/theme';
 import { Btn, Card, Dot, Divider, Page, Pill, Section, Stat, useWide } from '@/src/ui/Primitives';
 import { useFeedback } from '@/src/ui/feedback';
-import { duration, fetchAnnouncements, fetchReleases, fetchStats, phaseOf, useLoad } from '@/src/lib/data';
+import { bytesText, duration, fetchAnnouncements, fetchReleases, fetchStats, fetchStorage, fetchWatch, hoursText, phaseOf, useLoad } from '@/src/lib/data';
 import { checkHealth, IBRAX_ORIGIN, type HealthResult } from '@/src/lib/ibrax';
 
 function Bars({ data }: { data: { label: string; value: number }[] }) {
@@ -30,6 +30,9 @@ export default function Overview() {
   const ann = useLoad(fetchAnnouncements, { interval: 60_000 });
   const rel = useLoad(fetchReleases, { interval: 120_000 });
   const st = useLoad(fetchStats, { interval: 30_000 });
+  const wt = useLoad(fetchWatch, { interval: 120_000 });
+  const sto = useLoad(fetchStorage, { interval: 300_000 });
+  const [purging, setPurging] = React.useState(false);
   const [health, setHealth] = React.useState<HealthResult | null>(null);
   const [checking, setChecking] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -55,7 +58,17 @@ export default function Overview() {
     void ann.reload();
   }
 
-  const refresh = async () => { setRefreshing(true); await Promise.all([ann.reload(), rel.reload(), st.reload(), runCheck()]); setRefreshing(false); };
+  async function purgeNow() {
+    setPurging(true);
+    const { data, error } = await supabase.rpc('admin_purge_now');
+    setPurging(false);
+    if (error) { toast(error.message, 'danger'); return; }
+    const n = Object.values((data ?? {}) as Record<string, number>).reduce((a, b) => a + Number(b || 0), 0);
+    toast(n > 0 ? `Cleaned up ${n} old rows.` : 'Nothing old to clean up.');
+    void sto.reload();
+  }
+
+  const refresh = async () => { setRefreshing(true); await Promise.all([ann.reload(), rel.reload(), st.reload(), wt.reload(), sto.reload(), runCheck()]); setRefreshing(false); };
 
   const statusCard = (
     <Card tone={maintenance ? 'warn' : undefined}>
@@ -99,6 +112,77 @@ export default function Overview() {
     </Card>
   );
 
+  const w = wt.data?.stats;
+  const watchCard = (
+    <Card>
+      <View style={s.row}>
+        <MaterialCommunityIcons name="clock-outline" size={18} color={c.accent} />
+        <Text style={s.cardTitle}>Watch time</Text>
+      </View>
+      {wt.data?.error ? (
+        <Text style={[s.muted, { marginTop: 10 }]}>Not available yet. Run migration 011 in Supabase, then update the apps. ({wt.data.error})</Text>
+      ) : (
+        <>
+          <Text style={s.huge}>{w ? hoursText(w.total_seconds) : '…'}</Text>
+          <Text style={s.muted}>watched in total since tracking began</Text>
+          <Divider />
+          <View style={s.wrapRow}>
+            <Stat label="Today" value={w ? hoursText(w.today_seconds) : '…'} />
+            <Stat label="7 days" value={w ? hoursText(w.week_seconds) : '…'} />
+            <Stat label="30 days" value={w ? hoursText(w.month_seconds) : '…'} />
+          </View>
+          {w && w.by_platform.length > 0 ? (
+            <>
+              <Divider />
+              {w.by_platform.map((p) => (
+                <View key={p.platform} style={[s.row, { marginTop: 6 }]}>
+                  <Text style={[s.muted, { width: 86 }]}>{p.platform === 'web' ? 'Website' : p.platform === 'tv' ? 'TV app' : 'Phone app'}</Text>
+                  <View style={s.track}><View style={[s.fill, { width: `${Math.max(4, (p.seconds / Math.max(1, w.total_seconds)) * 100)}%` }]} /></View>
+                  <Text style={[s.muted, { width: 64, textAlign: 'right' }]}>{hoursText(p.seconds)}</Text>
+                </View>
+              ))}
+            </>
+          ) : null}
+          {w && w.daily.length > 0 ? (
+            <>
+              <Divider />
+              <Text style={s.muted}>Hours per day, last 14 days</Text>
+              <Bars data={w.daily.map((d) => ({ label: d.day.slice(8), value: Math.round(d.seconds / 360) / 10 }))} />
+            </>
+          ) : null}
+          <Text style={[s.hint, { marginTop: 10 }]}>Counts only time a video was really playing. It is anonymous and approximate.</Text>
+        </>
+      )}
+    </Card>
+  );
+
+  const si = sto.data?.info;
+  const pct = si ? Math.min(100, (si.db_bytes / si.limit_bytes) * 100) : 0;
+  const storageCard = (
+    <Card tone={pct > 80 ? 'warn' : undefined}>
+      <View style={s.row}>
+        <MaterialCommunityIcons name="database-outline" size={18} color={c.accent} />
+        <Text style={s.cardTitle}>Database space</Text>
+      </View>
+      {sto.data?.error ? (
+        <Text style={[s.muted, { marginTop: 10 }]}>Not available yet. Run migration 011 in Supabase. ({sto.data.error})</Text>
+      ) : si ? (
+        <>
+          <Text style={[s.bigTitle, { marginTop: 10 }]}>{bytesText(si.db_bytes)} <Text style={s.muted}>of {bytesText(si.limit_bytes)} free</Text></Text>
+          <View style={[s.track, { marginTop: 10 }]}><View style={[s.fill, { width: `${Math.max(2, pct)}%`, backgroundColor: pct > 80 ? c.warn : c.accent }]} /></View>
+          {si.tables.slice(0, 4).map((t) => (
+            <View key={t.name} style={[s.row, { marginTop: 8 }]}>
+              <Text style={[s.muted, { flex: 1 }]} numberOfLines={1}>{t.name}</Text>
+              <Text style={s.hint}>{bytesText(t.bytes)}</Text>
+            </View>
+          ))}
+          <Text style={[s.hint, { marginTop: 12 }]}>Old data is deleted automatically every night (health data after 7 days, daily activity after 90, fixed reports after 60).</Text>
+          <View style={{ marginTop: 12 }}><Btn label="Clean up now" icon="broom" kind="soft" small onPress={purgeNow} loading={purging} /></View>
+        </>
+      ) : <Text style={[s.muted, { marginTop: 10 }]}>Loading…</Text>}
+    </Card>
+  );
+
   const audienceCard = (
     <Card>
       <View style={s.row}>
@@ -123,7 +207,7 @@ export default function Overview() {
             </View>
           ) : null}
           <Divider />
-          <View style={s.row}>
+          <View style={s.wrapRow}>
             <Stat label="Today" value={stats?.today ?? '…'} />
             <Stat label="7 days" value={stats?.week ?? '…'} />
             <Stat label="New today" value={stats?.new_today ?? '…'} />
@@ -165,13 +249,13 @@ export default function Overview() {
           {serverCard}
           <Card>
             <Text style={s.cardTitle}>At a glance</Text>
-            <View style={[s.row, { marginTop: 12 }]}>
+            <View style={[s.wrapRow, { marginTop: 12 }]}>
               <Stat label="Live notices" value={liveCount} />
               <Stat label="Current app" value={current ? `v${current.version_name}` : 'None'} tone={current ? undefined : 'warn'} />
             </View>
           </Card>
         </View>
-        <View style={{ flex: 1 }}>{audienceCard}</View>
+        <View style={[{ gap: 16 }, wide && { flex: 1 }]}>{audienceCard}{watchCard}{storageCard}</View>
       </View>
       <Section title="Quick actions">
         <View style={[s.row, { gap: 10, flexWrap: 'wrap' }]}>
@@ -186,6 +270,7 @@ export default function Overview() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 12 },
   iconTile: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   bigTitle: { color: c.ink, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   cardTitle: { color: c.ink, fontSize: 16, fontWeight: '700' },

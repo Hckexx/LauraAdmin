@@ -179,7 +179,7 @@ export function Empty({ icon, title, text, action }: { icon: IconName; title: st
 
 export function Stat({ label, value, sub, tone }: { label: string; value: string | number; sub?: string; tone?: Tone }) {
   return (
-    <View style={{ flex: 1, minWidth: 90 }}>
+    <View style={{ flexGrow: 1, flexBasis: 80, minWidth: 80 }}>
       <Text style={[s.statValue, tone && { color: toneColor(tone) }]}>{value}</Text>
       <Text style={s.statLabel}>{label}</Text>
       {sub ? <Text style={s.hint}>{sub}</Text> : null}

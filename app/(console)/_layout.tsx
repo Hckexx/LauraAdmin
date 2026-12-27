@@ -18,6 +18,9 @@ const NAV: { name: string; label: string; icon: IconName }[] = [
   { name: 'settings', label: 'Settings', icon: 'cog-outline' },
 ];
 
+const DOCK = NAV.slice(0, 4);
+const MORE = NAV.slice(4);
+
 const go = (name: string) => router.replace(`/${name}` as never);
 
 export default function ConsoleLayout() {
@@ -26,6 +29,7 @@ export default function ConsoleLayout() {
   const insets = useSafeAreaInsets();
   const { toast } = useFeedback();
   const [email, setEmail] = React.useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = React.useState(false);
 
   React.useEffect(() => {
     let alive = true;
@@ -83,13 +87,34 @@ export default function ConsoleLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Slot />
+      {moreOpen ? (
+        <>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setMoreOpen(false)} accessibilityLabel="Close menu" />
+          <View style={[s.morePanel, { bottom: Math.max(insets.bottom, 10) + 70 }]}>
+            {MORE.map((n) => (
+              <Pressable key={n.name} onPress={() => { setMoreOpen(false); go(n.name); }} accessibilityRole="button" style={[s.moreItem, active(n.name) && s.dockOn]}>
+                <MaterialCommunityIcons name={n.icon} size={20} color={active(n.name) ? c.accent : c.muted} />
+                <Text style={[s.moreText, active(n.name) && { color: c.accent }]}>{n.label}</Text>
+              </Pressable>
+            ))}
+            <Pressable onPress={signOut} accessibilityRole="button" style={s.moreItem}>
+              <MaterialCommunityIcons name="logout-variant" size={20} color={c.muted} />
+              <Text style={s.moreText}>Sign out</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
       <View style={[s.dock, { bottom: Math.max(insets.bottom, 10) }]}>
-        {NAV.map((n) => (
-          <Pressable key={n.name} onPress={() => go(n.name)} accessibilityRole="button" accessibilityLabel={n.label} style={[s.dockItem, active(n.name) && s.dockOn]}>
+        {DOCK.map((n) => (
+          <Pressable key={n.name} onPress={() => { setMoreOpen(false); go(n.name); }} accessibilityRole="button" accessibilityLabel={n.label} style={[s.dockItem, active(n.name) && s.dockOn]}>
             <MaterialCommunityIcons name={n.icon} size={22} color={active(n.name) ? c.accent : c.muted} />
             <Text style={[s.dockText, active(n.name) && { color: c.accent }]} numberOfLines={1}>{n.label}</Text>
           </Pressable>
         ))}
+        <Pressable onPress={() => setMoreOpen((v) => !v)} accessibilityRole="button" accessibilityLabel="More" style={[s.dockItem, (moreOpen || MORE.some((n) => active(n.name))) && s.dockOn]}>
+          <MaterialCommunityIcons name="dots-horizontal" size={22} color={moreOpen || MORE.some((n) => active(n.name)) ? c.accent : c.muted} />
+          <Text style={[s.dockText, (moreOpen || MORE.some((n) => active(n.name))) && { color: c.accent }]} numberOfLines={1}>More</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -109,5 +134,8 @@ const s = StyleSheet.create({
   dock: { position: 'absolute', left: 10, right: 10, flexDirection: 'row', backgroundColor: 'rgba(24,20,16,0.98)', borderRadius: 10, padding: 5, borderWidth: 1, borderColor: c.lineStrong, maxWidth: 560, alignSelf: 'center', width: '100%', elevation: 12 },
   dockItem: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 7, borderRadius: 6 },
   dockOn: { backgroundColor: c.accentSoft },
-  dockText: { color: c.muted, fontSize: 8.5, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase', fontFamily: mono },
+  morePanel: { position: 'absolute', right: 14, backgroundColor: 'rgba(24,20,16,0.99)', borderRadius: 10, borderWidth: 1, borderColor: c.lineStrong, padding: 6, minWidth: 180, elevation: 14, gap: 2 },
+  moreItem: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, paddingHorizontal: 12, borderRadius: 6 },
+  moreText: { color: c.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', fontFamily: mono },
+  dockText: { color: c.muted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', fontFamily: mono },
 });

@@ -134,3 +134,28 @@ export async function fetchStats(): Promise<{ stats: Stats | null; daily: DailyP
     error: s.error ? s.error.message : null,
   };
 }
+
+export type WatchStats = {
+  total_seconds: number; today_seconds: number; week_seconds: number; month_seconds: number;
+  by_platform: { platform: string; seconds: number }[]; daily: { day: string; seconds: number }[];
+};
+export async function fetchWatch(): Promise<{ stats: WatchStats | null; error: string | null }> {
+  const r = await supabase.rpc('admin_watch_stats', { p_days: 14 });
+  return { stats: r.error ? null : (r.data as WatchStats), error: r.error ? r.error.message : null };
+}
+export type StorageInfo = { db_bytes: number; limit_bytes: number; tables: { name: string; bytes: number; rows: number }[] };
+export async function fetchStorage(): Promise<{ info: StorageInfo | null; error: string | null }> {
+  const r = await supabase.rpc('admin_storage');
+  return { info: r.error ? null : (r.data as StorageInfo), error: r.error ? r.error.message : null };
+}
+/** "12.5 h", "340 h", "2 min": watch time for people, not for computers. */
+export function hoursText(sec: number): string {
+  if (sec < 90) return `${Math.round(sec)} s`;
+  if (sec < 3600) return `${Math.round(sec / 60)} min`;
+  const h = sec / 3600;
+  return h < 100 ? `${h.toFixed(1)} h` : `${Math.round(h).toLocaleString()} h`;
+}
+export function bytesText(b: number): string {
+  if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`;
+  return `${(b / 1024 / 1024).toFixed(1)} MB`;
+}
