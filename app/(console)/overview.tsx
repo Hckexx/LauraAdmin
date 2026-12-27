@@ -168,7 +168,7 @@ export default function Overview() {
         <Text style={[s.muted, { marginTop: 10 }]}>Not available yet. Run migration 011 in Supabase. ({sto.data.error})</Text>
       ) : si ? (
         <>
-          <Text style={[s.bigTitle, { marginTop: 10 }]}>{bytesText(si.db_bytes)} <Text style={s.muted}>of {bytesText(si.limit_bytes)} free</Text></Text>
+          <Text style={[s.bigTitle, { marginTop: 10 }]}>{bytesText(si.db_bytes)} <Text style={s.muted}>used of {bytesText(si.limit_bytes)} ({Math.round(pct)}%)</Text></Text>
           <View style={[s.track, { marginTop: 10 }]}><View style={[s.fill, { width: `${Math.max(2, pct)}%`, backgroundColor: pct > 80 ? c.warn : c.accent }]} /></View>
           {si.tables.slice(0, 4).map((t) => (
             <View key={t.name} style={[s.row, { marginTop: 8 }]}>

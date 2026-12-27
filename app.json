@@ -2,13 +2,13 @@
   "expo": {
     "name": "LauraAdmin",
     "slug": "laura-admin",
-    "version": "1.8.0",
+    "version": "1.8.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "scheme": "lauraadmin",
     "android": {
       "package": "in.theunfilteredgoose.lauraadmin",
-      "versionCode": 7,
+      "versionCode": 8,
       "backgroundColor": "#14110e",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
