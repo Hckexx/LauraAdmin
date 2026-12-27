@@ -22,6 +22,8 @@ param(
   [switch]$DryRun,
   [switch]$Status,
   [switch]$Force,
+  [int]$Build = 0,        # release an older kept build (its build number), instead of the newest
+  [switch]$Yes,           # skip the question "release to all users now?"
   [ValidateSet('site', 'github')] [string]$HostOn = 'site',
   [string]$Root = 'C:\Dev',
   [string]$Email = ''
@@ -103,6 +105,25 @@ if ($Status) {
     $flag = if ($row -and $row.version_code -eq $l.Code) { 'up to date' } else { 'DIFFERENT' }
     Write-Host ("{0,-10} repo {1} (build {2})   live {3}   -> {4}" -f $Apps[$k].Label, $l.Version, $l.Code, $liveText, $flag)
   }
+  Say '' 
+  Say 'Kept in dist-apk, not released yet:' 'Cyan'
+  $any = $false
+  foreach ($k in 'phone', 'tv') {
+    $row = $live | Where-Object { $_.platform -eq $Apps[$k].Platform } | Select-Object -First 1
+    $liveCode = if ($row) { [int]$row.version_code } else { 0 }
+    $dist = Join-Path $Apps[$k].Dir 'dist-apk'
+    if (-not (Test-Path $dist)) { continue }
+    Get-ChildItem $dist -Filter '*-vc*-release.apk' | ForEach-Object {
+      if ($_.Name -match '-vc(\d+)-release\.apk$' -and [int]$Matches[1] -gt $liveCode) {
+        $any = $true
+        $noteFile = $_.FullName + '.notes.txt'
+        $n = if (Test-Path $noteFile) { (Get-Content $noteFile -Raw).Trim() } else { '' }
+        Write-Host ("  {0,-10} {1}   build {2}   {3}" -f $Apps[$k].Label, $_.Name, $Matches[1], $n)
+      }
+    }
+  }
+  if (-not $any) { Say '  nothing waiting' }
+  Say '  (release one with:  .\tools\release.ps1 -App phone -Build 41)'
   $l = Get-Local 'admin'; Write-Host ("{0,-10} repo {1} (build {2})   (not listed in app_releases)" -f 'LauraAdmin', $l.Version, $l.Code)
   exit 0
 }
@@ -110,6 +131,12 @@ if ($Status) {
 if (-not $App) { Fail 'Choose an app: -App phone | tv | admin   (or use -Status).' }
 $cfg = $Apps[$App]
 $local = Get-Local $App
+if ($Build -gt 0) {
+  $old = Get-ChildItem (Join-Path $cfg.Dir 'dist-apk') -Filter "*-vc$Build-release.apk" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if (-not $old) { Fail "No kept build $Build found in $(Join-Path $cfg.Dir 'dist-apk')." }
+  if ($old.Name -notmatch '-(\d+\.\d+\.\d+)-vc(\d+)-release\.apk$') { Fail "Cannot read the version from $($old.Name)." }
+  $local = [pscustomobject]@{ Version = $Matches[1]; Code = [int]$Matches[2] }
+}
 if (-not $local.Version -or -not $local.Code) { Fail 'Could not read the version and build number from the repo.' }
 Say "$($cfg.Label): version $($local.Version), build $($local.Code)" 'Cyan'
 
@@ -139,6 +166,24 @@ Say ("APK: {0}  ({1} MB)" -f $apk.Name, [math]::Round($apk.Length / 1MB, 1))
 Say "Link: $url"
 
 if ($DryRun) { Say 'Dry run: nothing was uploaded or changed. Everything above looks fine.' 'Green'; exit 0 }
+
+# Notes: given, or saved earlier next to the kept APK, or ask.
+$noteFile = $apk.FullName + '.notes.txt'
+if (-not $Notes -and (Test-Path $noteFile)) { $Notes = (Get-Content $noteFile -Raw).Trim() }
+if (-not $Notes) { $Notes = (Read-Host 'Release notes for users (one line, Enter to skip)').Trim() }
+
+# Ask once: release to everyone now, or keep the build in dist-apk for later (so 4-5 builds a day are not 4-5 updates).
+if (-not $Yes) {
+  Write-Host ''
+  Write-Host "Release $($cfg.Label) $($local.Version) (build $($local.Code)) to ALL users now?" -ForegroundColor Yellow
+  $ans = Read-Host 'Type y to release now. Anything else keeps it in dist-apk for later'
+  if ($ans.Trim() -notmatch '^(y|yes)$') {
+    if ($Notes) { Set-Content -Path $noteFile -Value $Notes -Encoding UTF8 }
+    Say "Kept. Nothing was published. The file stays here: $($apk.FullName)" 'Green'
+    Say "Release it later with:  .\tools\release.ps1 -App $App -Build $($local.Code)" 'Gray'
+    exit 0
+  }
+}
 
 # 3) Publish the file.
 if ($onSite) {
@@ -240,4 +285,5 @@ try {
   $h = Invoke-WebRequest -Uri $url -Method Head -MaximumRedirection 5 -UseBasicParsing
   Say "Download link OK (HTTP $($h.StatusCode))." 'Green'
 } catch { Say 'Warning: the download link did not answer yet. Try again in a minute.' 'Yellow' }
+Remove-Item $noteFile -ErrorAction SilentlyContinue
 Say 'Done. Phones will see the update popup; the website download page shows the new version.' 'Green'
