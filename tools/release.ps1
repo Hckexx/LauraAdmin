@@ -21,6 +21,8 @@ param(
   [switch]$NoActivate,
   [switch]$DryRun,
   [switch]$Status,
+  [switch]$Force,
+  [ValidateSet('site', 'github')] [string]$HostOn = 'site',
   [string]$Root = 'C:\Dev',
   [string]$Email = ''
 )
@@ -29,11 +31,12 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ReleaseRepo = 'Hckexx/apk-release'
 $ReleaseTag  = 'laura'
+$SiteUrl     = 'https://lauratv-web.vercel.app'
 
 $Apps = @{
-  phone = @{ Dir = Join-Path $Root 'laura-phone'; Platform = 'android'; Label = 'Phone app' }
-  tv    = @{ Dir = Join-Path $Root 'laura-tv';    Platform = 'tv';      Label = 'TV app' }
-  admin = @{ Dir = Join-Path $Root 'laura-admin'; Platform = $null;     Label = 'LauraAdmin' }
+  phone = @{ Dir = Join-Path $Root 'laura-phone'; Platform = 'android'; Label = 'Phone app'; SiteFile = 'LauraTV.apk' }
+  tv    = @{ Dir = Join-Path $Root 'laura-tv';    Platform = 'tv';      Label = 'TV app';    SiteFile = 'LauraTV-TV.apk' }
+  admin = @{ Dir = Join-Path $Root 'laura-admin'; Platform = $null;     Label = 'LauraAdmin'; SiteFile = $null }
 }
 
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
@@ -129,22 +132,68 @@ $isTvName = $apk.Name -match '-TV-'
 if ($App -eq 'tv' -and -not $isTvName) { Fail "The TV app's file name must contain -TV-. Found: $($apk.Name)" }
 if ($App -eq 'phone' -and $isTvName) { Fail "This is a TV file but you chose phone: $($apk.Name)" }
 if ($apk.Length -lt 5MB) { Fail "The APK is only $([math]::Round($apk.Length/1MB,1)) MB. That looks like a broken build." }
-$url = "https://github.com/$ReleaseRepo/releases/download/$ReleaseTag/$($apk.Name)"
+$onSite = ($HostOn -eq 'site') -and $cfg.SiteFile
+$url = if ($onSite) { "$SiteUrl/downloads/$($cfg.SiteFile)?v=$($local.Code)" } else { "https://github.com/$ReleaseRepo/releases/download/$ReleaseTag/$($apk.Name)" }
 Say ("APK: {0}  ({1} MB)" -f $apk.Name, [math]::Round($apk.Length / 1MB, 1))
 Say "Link: $url"
 
 if ($DryRun) { Say 'Dry run: nothing was uploaded or changed. Everything above looks fine.' 'Green'; exit 0 }
 
-# 3) Upload to the GitHub release.
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail 'GitHub CLI is missing. Install it with:  winget install GitHub.cli   then run:  gh auth login' }
-gh auth status 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { Fail 'Not signed in to GitHub. Run:  gh auth login' }
-Say 'Uploading to GitHub ...' 'Cyan'
-gh release upload $ReleaseTag $apk.FullName --repo $ReleaseRepo --clobber
-if ($LASTEXITCODE -ne 0) { Fail 'Upload failed. Does the release tag "laura" exist in Hckexx/apk-release?' }
+# 3) Publish the file.
+if ($onSite) {
+  # The APK is served by your own website, so nobody is sent to GitHub.
+  $web = Join-Path $Root 'laura-web\laura-tv-main\web'
+  if (-not (Test-Path (Join-Path $web '.vercel\project.json'))) { Fail "The website folder is not linked to Vercel: $web   (run: npx vercel link --project lauratv-web)" }
+  $dl = Join-Path $web 'public\downloads'
+  New-Item -ItemType Directory -Force -Path $dl | Out-Null
+  Copy-Item $apk.FullName (Join-Path $dl $cfg.SiteFile) -Force
+
+  # Both apps live on the site. Keep the other one there too (fetch it from the live site if this PC does not have it).
+  foreach ($k in 'phone', 'tv') {
+    $f = $Apps[$k].SiteFile; $path = Join-Path $dl $f
+    if ($k -eq $App -or (Test-Path $path)) { continue }
+    Say "Keeping the current $($Apps[$k].Label) file on the site: downloading it first ..." 'Yellow'
+    try { Invoke-WebRequest -Uri "$SiteUrl/downloads/$f" -OutFile $path -UseBasicParsing }
+    catch {
+      Remove-Item $path -ErrorAction SilentlyContinue
+      if (-not $Force) { Fail "The $($Apps[$k].Label) file is not on this PC or on the site yet, so it would disappear from the site. Release it first, or use -Force." }
+    }
+    if ((Test-Path $path) -and (Get-Item $path).Length -lt 1MB) { Remove-Item $path; if (-not $Force) { Fail "Could not fetch the current $($Apps[$k].Label) file. Use -Force to continue without it." } }
+  }
+  $total = (Get-ChildItem $dl -Filter *.apk | Measure-Object Length -Sum).Sum
+  Say ("APK files in this deployment: {0} MB (Vercel's free limit is 100 MB in total, including the site's source)" -f [math]::Round($total / 1MB, 1))
+  if ($total -gt 88MB) { Fail 'Too big for one free Vercel deployment. Tell Claude: we will host the files somewhere else.' }
+
+  Say 'Deploying the website with the new APK (this takes about a minute) ...' 'Cyan'
+  Push-Location $web
+  try { npx vercel --prod --yes; $code = $LASTEXITCODE } finally { Pop-Location }
+  if ($code -ne 0) { Fail 'The Vercel deploy failed, so no release row was added. Fix that and run this again.' }
+
+  # The row is only added after the file is really downloadable.
+  $ok = $false
+  for ($i = 0; $i -lt 6 -and -not $ok; $i++) {
+    try {
+      $h = Invoke-WebRequest -Uri $url -Method Head -UseBasicParsing
+      $len = [int64]($h.Headers['Content-Length'] | Select-Object -First 1)
+      $ct = "$($h.Headers['Content-Type'])"
+      if ($h.StatusCode -eq 200 -and $len -eq $apk.Length -and $ct -notmatch 'text/html') { $ok = $true }
+    } catch { }
+    if (-not $ok) { Start-Sleep 5 }
+  }
+  if (-not $ok) { Fail "The site is not serving the new file yet ($url). No row was added. Try again in a minute." }
+  Say 'The site serves the new APK.' 'Green'
+}
+else {
+  if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail 'GitHub CLI is missing. Install it with:  winget install GitHub.cli   then run:  gh auth login' }
+  gh auth status 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) { Fail 'Not signed in to GitHub. Run:  gh auth login' }
+  Say 'Uploading to GitHub ...' 'Cyan'
+  gh release upload $ReleaseTag $apk.FullName --repo $ReleaseRepo --clobber
+  if ($LASTEXITCODE -ne 0) { Fail 'Upload failed. Does the release tag "laura" exist in Hckexx/apk-release?' }
+}
 
 if (-not $cfg.Platform) {
-  Say 'Uploaded. LauraAdmin is not listed in app_releases, so there is no database row to add.' 'Green'
+  Say 'Uploaded to GitHub. LauraAdmin is not listed in app_releases, so there is no database row to add (it is not public).' 'Green'
   exit 0
 }
 
