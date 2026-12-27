@@ -131,7 +131,8 @@ if (-not $apk) { Fail "No APK for version $($local.Version) build $($local.Code)
 $isTvName = $apk.Name -match '-TV-'
 if ($App -eq 'tv' -and -not $isTvName) { Fail "The TV app's file name must contain -TV-. Found: $($apk.Name)" }
 if ($App -eq 'phone' -and $isTvName) { Fail "This is a TV file but you chose phone: $($apk.Name)" }
-if ($apk.Length -lt 5MB) { Fail "The APK is only $([math]::Round($apk.Length/1MB,1)) MB. That looks like a broken build." }
+$minSize = if ($App -eq 'tv') { 1MB } else { 5MB }   # the TV app is a small shell around the web app
+if ($apk.Length -lt $minSize) { Fail "The APK is only $([math]::Round($apk.Length/1MB,1)) MB. That looks like a broken build." }
 $onSite = ($HostOn -eq 'site') -and $cfg.SiteFile
 $url = if ($onSite) { "$SiteUrl/downloads/$($cfg.SiteFile)?v=$($local.Code)" } else { "https://github.com/$ReleaseRepo/releases/download/$ReleaseTag/$($apk.Name)" }
 Say ("APK: {0}  ({1} MB)" -f $apk.Name, [math]::Round($apk.Length / 1MB, 1))
