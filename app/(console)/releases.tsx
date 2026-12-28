@@ -109,7 +109,7 @@ export default function Releases() {
   return (
     <Page
       title="Releases"
-      subtitle="The APK people get when you ask them to update. Host the file on GitHub releases and paste its link."
+      subtitle="The APK people get when you ask them to update. Releases made with the ship tool appear here by themselves. Add one by hand only if you host the file somewhere else."
       onRefresh={() => void list.reload()}
       actions={<Btn label="New" icon="plus" small onPress={() => setDraft(blank())} />}
     >
@@ -154,7 +154,7 @@ export default function Releases() {
           <View>
             <Text style={{ color: c.muted, fontSize: 13, marginBottom: 6 }}>Which app is this file for?</Text>
             <Seg<Plat> value={draft.platform} onChange={(v) => set({ platform: v })} options={[{ id: 'android', label: 'Phone app' }, { id: 'tv', label: 'TV app' }]} />
-            <Field label="APK link" value={draft.url} onChangeText={onUrl} placeholder="https://github.com/…/LauraTV-1.15.0-vc17-release.apk" autoCapitalize="none" autoCorrect={false} keyboardType="url" hint="Version name and code fill in from the file name when they can." />
+            <Field label="APK link" value={draft.url} onChangeText={onUrl} placeholder="https://lauratv-web.vercel.app/downloads/LauraTV.apk" autoCapitalize="none" autoCorrect={false} keyboardType="url" hint="Version name and code fill in from the file name when they can." />
             <View style={s.row2}>
               <View style={{ flex: 1 }}><Field label="Version name" value={draft.name} onChangeText={(v) => set({ name: v })} placeholder="1.15.0" autoCapitalize="none" /></View>
               <View style={{ flex: 1 }}><Field label="Version code" value={draft.code} onChangeText={(v) => set({ code: v.replace(/[^0-9]/g, '') })} placeholder="17" keyboardType="number-pad" /></View>
